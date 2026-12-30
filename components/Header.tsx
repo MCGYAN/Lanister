@@ -101,9 +101,11 @@ export default function Header() {
 
   return (
     <>
+      {/* Reserves space for the fixed mobile header and keeps any announcement below it */}
+      <div className="store-header-spacer" aria-hidden="true" />
       <AnnouncementBar />
 
-      <header className="glass-nav sticky top-0 z-50 w-full flex flex-col font-sans pt-[env(safe-area-inset-top,0px)]">
+      <header className="glass-nav store-header sticky top-0 z-50 w-full flex flex-col font-sans pt-[env(safe-area-inset-top,0px)]">
         <div className="text-slate-900">
           <div className="store-container">
             <div className="flex min-h-[4.25rem] items-center justify-between gap-2 py-2 sm:min-h-[4.75rem] sm:gap-3 sm:py-0 lg:gap-4">

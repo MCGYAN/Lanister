@@ -355,7 +355,7 @@ function AccountContent() {
             </div>
 
             {/* Mobile: simple sticky chips — no grids, no section labels */}
-            <div className="sticky top-[4.25rem] z-20 -mx-4 border-b border-gray-200 bg-gray-50/95 px-4 py-2.5 backdrop-blur lg:hidden">
+            <div className="store-subnav sticky top-[4.25rem] z-20 -mx-4 border-b border-gray-200 bg-gray-50/95 px-4 py-2.5 backdrop-blur lg:hidden">
               <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-hide [-webkit-overflow-scrolling:touch]">
                 {mobileTabs.map((tab) => {
                   const active = activeTab === tab.id;

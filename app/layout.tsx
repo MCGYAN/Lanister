@@ -12,7 +12,10 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#B38A4A',
+  themeColor: [
+    { media: '(max-width: 767.98px)', color: '#F3E5CA' },
+    { media: '(min-width: 768px)', color: '#B38A4A' },
+  ],
 };
 
 const siteUrl = SEO.siteUrl;
@@ -98,7 +101,6 @@ export default function RootLayout({
   return (
     <html lang="en-GH" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#B38A4A" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content={SEO.brandName} />

@@ -4,11 +4,11 @@ import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import Header from '@/components/Header';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import MobileBottomNav from '@/components/MobileBottomNav';
 import { CMSProvider } from '@/context/CMSContext';
 
-// Below-fold / non-critical chrome — keep Header eager for first paint
+// Below-fold / non-critical chrome — keep Header and bottom nav eager for first paint
 const Footer = dynamic(() => import('@/components/Footer'));
-const MobileBottomNav = dynamic(() => import('@/components/MobileBottomNav'), { ssr: false });
 const ScrollToTop = dynamic(() => import('@/components/ScrollToTop'), { ssr: false });
 const NavigationProgress = dynamic(() => import('@/components/NavigationProgress'), {
   ssr: false,

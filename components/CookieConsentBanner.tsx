@@ -37,7 +37,7 @@ export default function CookieConsentBanner() {
     <div
       role="dialog"
       aria-label="Cookie preferences"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(4.75rem,calc(3.75rem+env(safe-area-inset-bottom)))] z-[45] px-3 md:bottom-5 md:px-6"
+      className="store-cookie-banner pointer-events-none fixed inset-x-0 bottom-[max(4.75rem,calc(3.75rem+env(safe-area-inset-bottom)))] z-[45] px-3 md:bottom-5 md:px-6"
     >
       <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-2.5 border border-[#E4D3B4] bg-[#FBF7F0] p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
         <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-[#2F2416]/75 sm:text-sm">

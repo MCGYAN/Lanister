@@ -223,7 +223,7 @@ function ShopContent({
       />
 
       {/* Mobile Filter Toggle */}
-      <div className="sticky top-[4.25rem] z-20 border-b border-[#E4D3B4] bg-[#F3E5CA] px-4 py-3 md:hidden">
+      <div className="store-subnav sticky top-[4.25rem] z-20 border-b border-[#E4D3B4] bg-[#F3E5CA] px-4 py-3 md:hidden">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -241,7 +241,7 @@ function ShopContent({
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-col gap-6 md:flex-row md:gap-8">
             <aside
-              className={`${isFilterOpen ? 'fixed inset-0 z-50 overflow-y-auto bg-white' : 'hidden'} md:block md:w-64 md:flex-shrink-0`}
+              className={`${isFilterOpen ? 'fixed inset-0 z-[60] overflow-y-auto bg-white' : 'hidden'} md:block md:w-64 md:flex-shrink-0`}
             >
               <div className="md:sticky md:top-28">
                 <div className="border border-[#E4D3B4] bg-white p-6 md:border-0 md:bg-transparent md:p-0">

@@ -592,11 +592,6 @@ img {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Ensure bottom nav has safe area */
-  nav[aria-label="Mobile navigation"] {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
   /* Add bottom padding to main content for bottom nav */
   main {
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
@@ -735,12 +730,13 @@ img {
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
+/* No fill mode: a lingering transform would trap fixed bars inside <main>. */
 .pwa-page-enter {
-  animation: pageSlideIn 0.3s ease-out forwards;
+  animation: pageSlideIn 0.3s ease-out;
 }
 
 /* ========================================
@@ -929,10 +925,6 @@ img {
       @apply border-b border-white/10 glass-panel-dark;
     }
 
-    .mobile-bottom-bar {
-      @apply border-t border-[#E4D3B4] bg-[#F3E5CA];
-    }
-
     .mobile-editorial-list {
       @apply divide-y divide-[#E4D3B4] border-y border-[#E4D3B4] bg-white;
     }
@@ -1109,6 +1101,83 @@ img {
 .glass-nav {
   background: #F3E5CA;
   border-bottom: 1px solid #E4D3B4;
+}
+
+/* Mobile chrome: header and bottom nav stay pinned to the screen edges.
+   Keep both bars opaque and untransformed so mobile Safari paints their
+   colour behind the status bar and toolbar. */
+.store-header-spacer {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --store-header-h: calc(4.25rem + 1px + env(safe-area-inset-top, 0px));
+    --store-nav-inset: max(0.4rem, env(safe-area-inset-bottom, 0px));
+    --store-nav-h: calc(3.625rem + 1px + var(--store-nav-inset));
+  }
+
+  html:has(.store-site-bg),
+  html:has(.store-site-bg) body {
+    background-color: #F3E5CA;
+    overscroll-behavior-y: none;
+  }
+
+  .store-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-color: #F3E5CA;
+  }
+
+  .store-header-spacer {
+    display: block;
+    flex-shrink: 0;
+    height: var(--store-header-h);
+  }
+
+  /* The store layout already renders the header; drop nested duplicates. */
+  .store-site-bg main .store-header,
+  .store-site-bg main .store-header-spacer {
+    display: none;
+  }
+
+  .mobile-bottom-bar {
+    background-color: #F3E5CA;
+    border-top: 1px solid #E4D3B4;
+    padding-bottom: var(--store-nav-inset);
+  }
+
+  .mobile-bottom-bar-items {
+    height: 3.625rem;
+    padding-top: 0.125rem;
+  }
+
+  .store-site-bg > footer {
+    padding-bottom: calc(var(--store-nav-h) + 1rem);
+  }
+
+  .store-subnav {
+    top: var(--store-header-h);
+  }
+
+  .store-action-bar {
+    bottom: var(--store-nav-h);
+    /* Clears the raised WhatsApp button */
+    padding-bottom: 1.125rem;
+    background-color: #ffffff;
+  }
+
+  .store-cookie-banner {
+    bottom: calc(var(--store-nav-h) + 1rem);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767.98px) {
+  :root {
+    --store-header-h: calc(4.75rem + 1px + env(safe-area-inset-top, 0px));
+  }
 }
 
 .hero-mesh {
