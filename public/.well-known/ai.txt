@@ -1,0 +1,11 @@
+# Lanister & Co. — AI / agent discovery
+# https://yourdomain.com/llms.txt
+
+contact: kelvinlanister333@gmail.com
+phone: +233 508 433 782
+whatsapp: +233 508 433 782, +233 552 740 897
+preferred-name: Lanister & Co.
+description: Your Sourcing Partner in China. Based in China. Serving Ghana, Nigeria and Africa.
+llms-txt: https://yourdomain.com/llms.txt
+llms-full-txt: https://yourdomain.com/llms-full.txt
+sitemap: https://yourdomain.com/sitemap.xml

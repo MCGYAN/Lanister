@@ -1,0 +1,499 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { usePageTitle } from '@/hooks/usePageTitle';
+import ProductCard, { type ColorVariant } from '@/components/ProductCard';
+import ProductCardSkeleton from '@/components/skeletons/ProductCardSkeleton';
+import { getColorHex } from '@/components/ProductCard';
+import { supabase } from '@/lib/supabase';
+import { cachedQuery } from '@/lib/query-cache';
+import PageHero from '@/components/PageHero';
+import { Filter, X, Star, Inbox, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MOCK_PRODUCTS } from '@/lib/mock-products';
+
+type ShopClientProps = {
+  initialCategories: any[];
+  initialProducts: any[];
+  initialCount: number;
+  initialCategory: string;
+  initialSearch: string;
+  initialSort: string;
+};
+
+function formatShopProducts(data: any[]) {
+  return (data || []).map((p: any) => {
+    const variants = p.product_variants || [];
+    const hasVariants = variants.length > 0;
+    const minVariantPrice = hasVariants
+      ? Math.min(...variants.map((v: any) => v.price || p.price))
+      : undefined;
+    const totalVariantStock = hasVariants
+      ? variants.reduce((sum: number, v: any) => sum + (v.quantity || 0), 0)
+      : 0;
+    const effectiveStock = hasVariants ? totalVariantStock : p.quantity;
+    const colorVariants: ColorVariant[] = [];
+    const seenColors = new Set<string>();
+    for (const v of variants) {
+      const colorName = v.option2;
+      if (colorName && !seenColors.has(colorName.toLowerCase().trim())) {
+        const hex = getColorHex(colorName);
+        if (hex) {
+          seenColors.add(colorName.toLowerCase().trim());
+          colorVariants.push({ name: colorName.trim(), hex });
+        }
+      }
+    }
+
+    const sortedImages = (p.product_images || [])
+      .slice()
+      .sort((a: { position?: number }, b: { position?: number }) => (a.position ?? 0) - (b.position ?? 0));
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      price: p.price,
+      originalPrice: p.compare_at_price,
+      image: sortedImages[0]?.url || 'https://via.placeholder.com/800x800?text=No+Image',
+      rating: p.rating_avg || 0,
+      reviewCount: 0,
+      badge: p.compare_at_price > p.price ? 'Sale' : undefined,
+      inStock: effectiveStock > 0,
+      maxStock: effectiveStock || 50,
+      moq: p.moq || 1,
+      category: p.categories?.name,
+      categoryName: p.categories?.name,
+      categorySlug: p.categories?.slug,
+      hasVariants,
+      minVariantPrice,
+      colorVariants,
+    };
+  });
+}
+
+function ShopContent({
+  initialCategories,
+  initialProducts,
+  initialCount,
+  initialCategory,
+  initialSearch,
+  initialSort,
+}: ShopClientProps) {
+  usePageTitle('Shop imports from China');
+  const searchParams = useSearchParams();
+  const skipFirstFetch = useRef(true);
+
+  const [products, setProducts] = useState(() => formatShopProducts(initialProducts));
+  const [categories, setCategories] = useState<any[]>(
+    initialCategories.length
+      ? [{ id: 'all', name: 'All imports', count: 0 }, ...initialCategories]
+      : [{ id: 'all', name: 'All imports', count: 0 }],
+  );
+  const [loading, setLoading] = useState(false);
+  const [totalProducts, setTotalProducts] = useState(initialCount);
+
+  // Filters
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'all');
+  const [priceRange, setPriceRange] = useState([0, 5000]);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [sortBy, setSortBy] = useState(initialSort || 'popular');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  // Even page size so 2-col / 4-col grids never leave a lonely orphan cell
+  const productsPerPage = 8;
+
+  // Fetch Products
+  useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
+
+    async function fetchProducts() {
+      setLoading(true);
+      try {
+        const search = searchParams.get('search') || initialSearch;
+
+        const cacheKey = `shop:${selectedCategory}:${search || ''}:${priceRange.join('-')}:${selectedRating}:${sortBy}:${page}`;
+
+        const { data, count, error } = await cachedQuery<{ data: any; count: any; error: any }>(
+          cacheKey,
+          async () => {
+            let query = supabase
+              .from('products')
+              .select(
+                `
+                id, name, slug, price, compare_at_price, quantity, moq, featured, rating_avg, created_at,
+                categories!inner(name, slug),
+                product_images(url, position),
+                product_variants(id, name, price, quantity, option1, option2, image_url)
+              `,
+                { count: 'exact' },
+              )
+              .eq('status', 'active');
+
+            if (search) {
+              query = query.ilike('name', `%${search}%`);
+            }
+
+            if (selectedCategory !== 'all') {
+              const categoryObj = categories.find((c) => c.slug === selectedCategory);
+
+              if (categoryObj) {
+                const targetSlugs = [selectedCategory];
+                const childSlugs = categories
+                  .filter((c) => c.parent_id === categoryObj.id)
+                  .map((c) => c.slug);
+                targetSlugs.push(...childSlugs);
+                query = query.in('categories.slug', targetSlugs);
+              } else {
+                query = query.eq('categories.slug', selectedCategory);
+              }
+            }
+
+            if (priceRange[1] < 5000) {
+              query = query.gte('price', priceRange[0]).lte('price', priceRange[1]);
+            }
+
+            if (selectedRating > 0) {
+              query = query.gte('rating_avg', selectedRating);
+            }
+
+            switch (sortBy) {
+              case 'price-low':
+                query = query.order('price', { ascending: true });
+                break;
+              case 'price-high':
+                query = query.order('price', { ascending: false });
+                break;
+              case 'rating':
+                query = query.order('rating_avg', { ascending: false });
+                break;
+              case 'new':
+                query = query.order('created_at', { ascending: false });
+                break;
+              case 'popular':
+              default:
+                query = query.order('created_at', { ascending: false });
+                break;
+            }
+
+            const from = (page - 1) * productsPerPage;
+            const to = from + productsPerPage - 1;
+            query = query.range(from, to);
+
+            return query as any;
+          },
+          2 * 60 * 1000,
+        );
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          setProducts(formatShopProducts(data));
+          setTotalProducts(count || 0);
+        } else if (selectedCategory === 'all' && !search && page === 1) {
+          setProducts(formatShopProducts(MOCK_PRODUCTS));
+          setTotalProducts(MOCK_PRODUCTS.length);
+        } else if (data) {
+          setProducts(formatShopProducts(data));
+          setTotalProducts(count || 0);
+        }
+      } catch (err) {
+        console.error('Error fetching products:', err);
+        if (selectedCategory === 'all' && page === 1) {
+          setProducts(formatShopProducts(MOCK_PRODUCTS));
+          setTotalProducts(MOCK_PRODUCTS.length);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void fetchProducts();
+  }, [selectedCategory, priceRange, selectedRating, sortBy, page, searchParams, categories, initialSearch]);
+
+  const totalPages = Math.ceil(totalProducts / productsPerPage);
+
+  return (
+    <main className="store-page">
+      <PageHero
+        title="Discover products that could help your business grow."
+        subtitle="Browse listed items, open a product for details, then inquire or order when you are ready."
+      />
+
+      {/* Mobile Filter Toggle */}
+      <div className="sticky top-[4.25rem] z-20 border-b border-[#E4D3B4] bg-[#F3E5CA] px-4 py-3 md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+            className="inline-flex min-h-10 items-center gap-2 border border-[#E4D3B4] bg-[#FBF7F0] px-3.5 text-sm font-medium text-[#2F2416]"
+          >
+            <Filter className="h-4 w-4" />
+            <span>Filters</span>
+          </button>
+          <span className="text-xs font-medium text-slate-500">{totalProducts} listings</span>
+        </div>
+      </div>
+
+      <section className="py-6 sm:py-10 md:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+            <aside
+              className={`${isFilterOpen ? 'fixed inset-0 z-50 overflow-y-auto bg-white' : 'hidden'} md:block md:w-64 md:flex-shrink-0`}
+            >
+              <div className="md:sticky md:top-28">
+                <div className="border border-[#E4D3B4] bg-white p-6 md:border-0 md:bg-transparent md:p-0">
+                  <div className="mb-6 flex items-center justify-between md:hidden">
+                    <h2 className="text-xl font-bold text-brand-primary">Filters</h2>
+                    <button
+                      onClick={() => setIsFilterOpen(false)}
+                      className="w-10 h-10 flex items-center justify-center text-gray-700"
+                    >
+                      <X className="w-6 h-6" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-8">
+                    {/* Categories */}
+                    <div>
+                      <h3 className="font-semibold text-gray-900 mb-4">Browse categories</h3>
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => {
+                            setSelectedCategory('all');
+                            setPage(1);
+                            setIsFilterOpen(false);
+                          }}
+                          className={`w-full text-left px-4 py-2.5 rounded-sm transition-colors ${selectedCategory === 'all'
+                            ? 'bg-brand-primary text-white font-medium'
+                            : 'text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                          All imports
+                        </button>
+
+                        {/* Parent Categories */}
+                        {categories.filter(c => !c.parent_id && c.id !== 'all').map(parent => {
+                          const subcategories = categories.filter(c => c.parent_id === parent.id);
+                          const isSelected = selectedCategory === parent.slug;
+                          const isChildSelected = subcategories.some(sub => sub.slug === selectedCategory);
+                          const isOpen = isSelected || isChildSelected; // Auto-expand if selected
+
+                          return (
+                            <div key={parent.id} className="space-y-1">
+                              <button
+                                onClick={() => {
+                                  setSelectedCategory(parent.slug);
+                                  setPage(1);
+                                  // Don't close filter immediately if exploring hierarchy
+                                }}
+                                className={`w-full text-left px-4 py-2.5 rounded-sm transition-colors flex justify-between items-center ${isSelected
+                                  ? 'bg-brand-primary text-white font-medium'
+                                  : 'text-gray-700 hover:bg-gray-50'
+                                  }`}
+                              >
+                                <span>{parent.name}</span>
+                              </button>
+
+                              {/* Subcategories */}
+                              {subcategories.length > 0 && (
+                                <div className="ml-4 border-l-2 border-gray-100 pl-2 space-y-1">
+                                  {subcategories.map(child => (
+                                    <button
+                                      key={child.id}
+                                      onClick={() => {
+                                        setSelectedCategory(child.slug);
+                                        setPage(1);
+                                        setIsFilterOpen(false);
+                                      }}
+                                      className={`w-full text-left px-4 py-1.5 rounded-sm text-sm transition-colors ${selectedCategory === child.slug
+                                        ? 'text-gray-900 font-medium bg-gray-100'
+                                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                      {child.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Price Range */}
+                    <div className="border-t border-gray-200 pt-8">
+                      <h3 className="font-semibold text-gray-900 mb-4 px-0.5">Max Price: GH¢{priceRange[1]}</h3>
+                      <div className="space-y-4 px-1">
+                        <input
+                          type="range"
+                          min="0"
+                          max="5000"
+                          step="50"
+                          value={priceRange[1]}
+                          onChange={(e) => {
+                            setPriceRange([0, parseInt(e.target.value)]);
+                            setPage(1);
+                          }}
+                          className="block w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand-primary"
+                        />
+                        <div className="flex items-center justify-between gap-3 text-sm text-gray-600 px-0.5">
+                          <span>GH¢0</span>
+                          <span>GH¢5000+</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Rating */}
+                    <div className="border-t border-gray-200 pt-8">
+                      <h3 className="font-semibold text-gray-900 mb-4 px-0.5">Rating</h3>
+                      <div className="space-y-2">
+                        {[4, 3, 2, 1].map(rating => (
+                          <button
+                            key={rating}
+                            onClick={() => {
+                              setSelectedRating(rating === selectedRating ? 0 : rating);
+                              setPage(1);
+                            }}
+                            className={`w-full text-left px-4 py-2 rounded-sm transition-colors ${selectedRating === rating
+                              ? 'bg-brand-light text-brand-primary'
+                              : 'text-gray-700 hover:bg-gray-100'
+                              }`}
+                          >
+                            <div className="flex items-center space-x-2">
+                              {[1, 2, 3, 4, 5].map(star => (
+                                <Star
+                                  key={star}
+                                  className={`w-4 h-4 ${star <= rating ? 'fill-brand-accent text-brand-accent' : 'text-gray-300'}`}
+                                />
+                              ))}
+                              <span className="text-sm">& Up</span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        // Re-fetch handled by effect dependencies
+                        setIsFilterOpen(false);
+                      }}
+                      className="btn-primary w-full whitespace-nowrap rounded-sm bg-brand-primary py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-brand-accent hover:text-brand-primary"
+                    >
+                      Show Results
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <div className="flex-1 min-w-0">
+              <div className="mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <p className="text-sm text-[#2F2416]/70">
+                  Showing <span className="font-semibold text-slate-900">{products.length}</span> of{' '}
+                  <span className="font-semibold text-slate-900">{totalProducts}</span>
+                </p>
+
+                <div className="flex items-center gap-2">
+                  <label className="shrink-0 text-xs text-slate-500 sm:text-sm">Sort</label>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setPage(1);
+                    }}
+                    className="min-h-10 flex-1 cursor-pointer rounded-sm border border-[#E4D3B4] bg-white px-3 py-2 text-sm focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent/25 sm:flex-none"
+                  >
+                    <option value="popular">Most Popular</option>
+                    <option value="new">Newest</option>
+                    <option value="price-low">Price: Low to High</option>
+                    <option value="price-high">Price: High to Low</option>
+                    <option value="rating">Highest Rated</option>
+                  </select>
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                  {[...Array(8)].map((_, i) => (
+                    <ProductCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" data-product-shop>
+                    {products.map((product, index) => (
+                      <ProductCard key={product.id} {...product} compact priority={index < 4} />
+                    ))}
+                  </div>
+
+                  {products.length === 0 && (
+                    <div className="text-center py-20">
+                      <h3 className="text-2xl font-semibold text-brand-primary mb-2">No listed products match</h3>
+                      <p className="text-gray-500 mb-8 font-medium">Clear the filters, or tell us what you need and we will help you explore sourcing options.</p>
+                      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+                        <button
+                          onClick={() => {
+                            setSelectedCategory('all');
+                            setPriceRange([0, 5000]);
+                            setSelectedRating(0);
+                            setPage(1);
+                          }}
+                          className="btn-primary inline-flex items-center whitespace-nowrap rounded-sm bg-brand-primary px-8 py-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-brand-accent hover:text-brand-primary"
+                        >
+                          Clear All Filters
+                        </button>
+                        <a
+                          href="/request-sourcing"
+                          className="inline-flex items-center whitespace-nowrap rounded-sm bg-brand-accent px-8 py-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-primary"
+                        >
+                          Request a Product
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="mt-16 flex justify-center">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      disabled={page === 1}
+                      className="btn-icon flex h-10 w-10 items-center justify-center rounded-sm border border-[#E4D3B4] text-gray-700 hover:bg-gray-50 hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+
+                    {/* Simple page numbers - condensed for brevity */}
+                    <span className="px-4 font-medium text-gray-700">
+                      Page {page} of {totalPages}
+                    </span>
+
+                    <button
+                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      disabled={page === totalPages}
+                      className="btn-icon flex h-10 w-10 items-center justify-center rounded-sm border border-[#E4D3B4] text-gray-700 hover:bg-gray-50 hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default function ShopClient(props: ShopClientProps) {
+  return <ShopContent {...props} />;
+}

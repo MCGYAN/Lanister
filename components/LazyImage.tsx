@@ -1,0 +1,71 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+
+interface LazyImageProps {
+  src: string;
+  alt: string;
+  className?: string;
+  width?: number;
+  height?: number;
+  priority?: boolean;
+  onLoad?: () => void;
+  sizes?: string;
+  fit?: 'cover' | 'contain';
+}
+
+export default function LazyImage({
+  src,
+  alt,
+  className = '',
+  width,
+  height,
+  priority = false,
+  onLoad,
+  sizes = '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw',
+  fit = 'cover',
+}: LazyImageProps) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const handleLoad = () => {
+    setIsLoaded(true);
+    onLoad?.();
+  };
+
+  const handleError = () => {
+    setHasError(true);
+    setIsLoaded(true);
+    onLoad?.();
+  };
+
+  // Fallback for invalid/empty URLs
+  if (!src || hasError) {
+    return (
+      <div className={`relative overflow-hidden bg-gray-200 flex items-center justify-center ${className}`} style={{ width, height }}>
+        <span className="text-gray-400 text-xs">No Image</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative overflow-hidden ${className}`} style={{ width, height }}>
+      {!isLoaded && (
+        <div className="absolute inset-0 z-10 animate-pulse bg-[#EFE4D0]"></div>
+      )}
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        className={`${fit === 'contain' ? 'object-contain' : 'object-cover'} transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+        onLoad={handleLoad}
+        onError={handleError}
+        priority={priority}
+        loading={priority ? 'eager' : 'lazy'}
+        quality={priority ? 72 : 62}
+      />
+    </div>
+  );
+}

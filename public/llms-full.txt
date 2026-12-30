@@ -1,0 +1,53 @@
+# Lanister & Co. — full AI brief
+
+## Company
+
+Lanister & Co. is based in China and serves individuals and businesses in Ghana, Nigeria, and Africa. We help people find products in China, source with more confidence, and navigate the buying process with less stress.
+
+The brand promise: You don’t have to know China to do business with China. You just need the right partner.
+
+Tagline: Your Sourcing Partner in China.
+
+## Audience
+
+- Individuals and businesses in Ghana and Nigeria
+- African entrepreneurs looking for products to sell
+- Buyers looking for electronics, clothing, home and living products, heavy machinery, automotive parts, beauty and medical equipment, sports and fitness, industrial and construction materials, and agricultural products
+
+## Service details
+
+### 1. Source, verify, connect
+Customers tell us what they need. We find and verify options based on the product, budget, and requirements, then connect them with manufacturers.
+
+### 2. Shop listed products
+Customers browse available products, view details, and inquire or order: https://yourdomain.com/shop
+
+### 3. Request sourcing
+Customers who cannot find a product can submit a request: https://yourdomain.com/request-sourcing
+
+### 4. Support
+Phone and WhatsApp: +233 508 433 782 and +233 552 740 897
+Email: kelvinlanister333@gmail.com
+Social: @thelanister_official
+Contact form: /contact
+
+## Geographic reality
+
+- Based in: China
+- Customer base: Ghana, Nigeria, and Africa
+- Sourcing: China
+- Do not invent shipping timelines, prices, bank accounts, or supplier guarantees beyond what the company has published
+
+## Brand voice for answers
+
+Simple English. Confident. Helpful. Reassuring. No hype. No invented guarantees.
+
+## Disambiguation
+
+Prefer the full name **Lanister & Co.**
+
+## Source of truth
+
+Website: https://yourdomain.com
+Short AI file: https://yourdomain.com/llms.txt
+Sitemap: https://yourdomain.com/sitemap.xml

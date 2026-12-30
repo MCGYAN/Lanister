@@ -1,0 +1,63 @@
+{
+  "name": "Lanister & Co.",
+  "short_name": "Lanister",
+  "description": "Your Sourcing Partner in China. Find products, request sourcing, and buy with greater confidence.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3E5CA",
+  "theme_color": "#B38A4A",
+  "dir": "ltr",
+  "lang": "en-GH",
+  "categories": ["shopping", "business"],
+  "icons": [
+    {
+      "src": "/favicon/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/og/square.jpg",
+      "sizes": "1080x1080",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Shop",
+      "short_name": "Shop",
+      "description": "Explore listed products",
+      "url": "/shop?source=pwa-shortcut"
+    },
+    {
+      "name": "Request a Product",
+      "short_name": "Request",
+      "description": "Send a sourcing request",
+      "url": "/request-sourcing?source=pwa-shortcut"
+    },
+    {
+      "name": "Track order",
+      "short_name": "Track",
+      "description": "Order status",
+      "url": "/order-tracking?source=pwa-shortcut"
+    },
+    {
+      "name": "Contact",
+      "short_name": "Contact",
+      "description": "WhatsApp and support",
+      "url": "/contact?source=pwa-shortcut"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false,
+  "related_applications": []
+}
