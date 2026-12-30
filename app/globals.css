@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Brand typography: Inter body + Montserrat headings — next/font in app/layout.tsx */
+/* Brand typography: Inter body + Montserrat headings — self-hosted in app/fonts/fonts.css */
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

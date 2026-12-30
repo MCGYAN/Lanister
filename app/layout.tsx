@@ -1,29 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import AnalyticsLoader from "@/components/AnalyticsLoader";
 import { SEO } from "@/lib/seo";
 import { buildSiteJsonLdGraph } from "@/lib/structured-data";
+import "./fonts/fonts.css";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-  weight: ["600", "700", "800"],
-});
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -113,7 +96,7 @@ export default function RootLayout({
   const jsonLd = buildSiteJsonLdGraph();
 
   return (
-    <html lang="en-GH" className={`${inter.variable} ${montserrat.variable}`} suppressHydrationWarning>
+    <html lang="en-GH" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#B38A4A" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
